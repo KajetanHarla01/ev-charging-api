@@ -1,0 +1,25 @@
+import express from "express";
+import stationRoutes from "./routes/stationRoutes.js";
+import userRoutes from "./routes/userRoutes.js";
+import sessionRoutes from "./routes/sessionRoutes.js"
+
+const app = express();
+
+app.use(express.json());
+
+app.use("/stations", stationRoutes);
+app.use("/users", userRoutes);
+app.use("/sessions", sessionRoutes)
+
+app.get("/", (req, res) => {
+  res.json({
+    message: "EV Charging API",
+    status: "OK"
+  });
+});
+
+app.listen(3000, () => {
+  console.log("Server running on port 3000");
+});
+
+export default app;
