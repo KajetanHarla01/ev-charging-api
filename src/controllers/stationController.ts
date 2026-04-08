@@ -1,48 +1,51 @@
 import type { Request, Response } from "express";
-import { getAllStations, addStation, removeStation as removeStationService, updateStation as updateStationService } from "../services/stationService.js";
+import { getAllStations, addStation, removeStation as removeStationService, updateStation as updateStationService, getStationById as getStationByIdService } from "../services/stationService.js";
 
-export const getStations = (req: Request, res: Response) => {
-  const stations = getAllStations();
+export const getStations = async (req: Request, res: Response) => {
+  const stations = await getAllStations();
   res.json(stations);
 };
 
-export const createStation = (req: Request, res: Response) => {
+export const createStation = async (req: Request, res: Response) => {
   const { name, price } = req.body;
-
   if (!name || !price) {
     return res.status(400).json({ error: "Name and price are required" });
   }
-
-  const station = addStation(name, price);
-  res.status(201).json(station);
+  try {
+    const station = await addStation(name, price);
+    res.status(201).json(station);
+  } catch (err: any) {
+    res.status(400).json({ error: err.message });
+  }
 };
 
-export const removeStation = (req: Request, res: Response) => {
+export const removeStation = async (req: Request, res: Response) => {
   const id = Number(req.params.id);
 
   try {
-    removeStationService(id);
+    await removeStationService(id);
     res.status(204).send();
   } catch (err) {
     res.status(404).json({ error: "Station not found" });
   }
 };
 
-export const updateStation = (req: Request, res: Response) => {
+export const updateStation = async (req: Request, res: Response) => {
   const id = Number(req.params.id);
   const data = req.body;
 
   try {
-    const updated = updateStationService(id, data);
+    const updated = await updateStationService(id, data);
     res.json(updated);
   } catch (err) {
     res.status(404).json({ error: "Station not found" });
   }
 };
 
-export const getStationById = (req: Request, res: Response) => {
+export const getStationById = async (req: Request, res: Response) => {
   const id = Number(req.params.id);
-  const station = getAllStations().find(s => s.id === id);
+
+  const station = await getStationByIdService(id);
 
   if (!station) {
     return res.status(404).json({ error: "Station not found" });

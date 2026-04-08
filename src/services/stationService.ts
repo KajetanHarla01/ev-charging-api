@@ -1,34 +1,51 @@
+import { prisma } from "../lib/prisma.js";
 
-import type { Station } from "../models/station.js";
-let stations: Station[] = [];
-
-export const getAllStations = () => {
-  return stations;
+export const getAllStations = async () => {
+  return prisma.station.findMany({
+    orderBy: { id: "asc" }
+  });
 };
-export const addStation = (name: string, price: number) => {
-  const station: Station = {
-    id: stations.length + 1,
-    name: name,
-    isActive: true,
-    price: price
+export const addStation = async (name: string, price: number) => {
+  if (!name || price <= 0) {
+    throw new Error("Invalid station data");
   }
-  stations.push(station);
+  const station = await prisma.station.create({
+    data: {name, price}
+  });
   return station;
 };
-export const updateStation = (
+export const updateStation = async (
   stationId: number,
   data: { name?: string; price?: number; isActive?: boolean }
 ) => {
-  const station = stations.find(s => s.id === stationId);
-  if (!station) throw new Error("Station not found");
-
-  if (data.name !== undefined) station.name = data.name;
-  if (data.price !== undefined) station.price = data.price;
-  if (data.isActive !== undefined) station.isActive = data.isActive;
-
+  if (!data || Object.keys(data).length === 0) {
+    throw new Error("No data to update");
+  }
+  const station = await prisma.station.update({
+    where: {id: stationId},
+    data: data
+  });
   return station;
 };
-export const removeStation = (stationId: number) => {
-  stations = stations.filter(s => s.id !== stationId);
-  return true;
+export const removeStation = async (stationId: number) => {
+  const active = await prisma.session.findFirst({
+    where: {
+      stationId,
+      endTime: null
+    }
+  });
+
+  if (active) {
+    throw new Error("Cannot delete station with active session");
+}
+  const station = await prisma.station.delete({
+    where: {id: stationId}
+  });
+  return station;
+};
+export const getStationById = async (stationId: number) => {
+  const station = await prisma.station.findUnique({
+    where: {id: stationId}
+  });
+  return station;
 };

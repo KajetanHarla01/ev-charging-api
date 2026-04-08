@@ -1,30 +1,48 @@
-import type { User } from "../models/user.js";
+import { prisma } from "../lib/prisma.js";
 
-let users: User[] = [];
-
-export const addUser = (name: string) => {
-  const user: User = {
-    id: users.length + 1,
-    name: name
-  };
-  users.push(user);
+export const addUser = async (name: string) => {
+  if (!name || name.length > 15 || name.length < 3){
+    throw new Error("Invalid user name");
+  }
+  const user = await prisma.user.create({
+    data: { name }
+  });
   return user;
 };
-export const getAllUsers = () => {
-  return users;
+export const getAllUsers = async () => {
+  return prisma.user.findMany({
+    orderBy: { id: "asc" }
+  });
 };
-export const updateUser = (
-    userId: number, 
-    data: {name: string}
+export const updateUser = async (
+  userId: number,
+  data: { name?: string }
 ) => {
-    const user = users.find(u => u.id === userId);
-    if (!user) throw new Error("User not found");
-    
-    if (data.name !== undefined) user.name = data.name;
-
-    return user;
+  if (!data || Object.keys(data).length === 0) {
+    throw new Error("No data to update");
+  }
+  const user = await prisma.user.update({
+    where: { id: userId },
+    data: data
+  });
+  return user;
 };
-export const removeUser = (userId: number) => {
-  users = users.filter(u => u.id !== userId);
-  return true;
+export const removeUser = async (id: number) => {
+  const sessions = await prisma.session.findFirst({
+    where: { id }
+  });
+
+  if (sessions) {
+    throw new Error("Cannot delete user with sessions");
+  }
+  const user = await prisma.user.delete({
+    where: { id }
+  });
+  return user;
+};
+export const getUserById = async (userId: number) => {
+  const user = await prisma.user.findUnique({
+    where: {id: userId}
+  });
+  return user;
 };

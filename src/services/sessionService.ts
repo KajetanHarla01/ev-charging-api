@@ -1,59 +1,66 @@
-import type { Session } from "../models/session.js";
-import { getAllStations } from "./stationService.js";
-import { getAllUsers } from "./userService.js";
+import { prisma } from "../lib/prisma.js";
 
-let sessions: Session[] = [];
-
-export const getAllSessions = () => {
-  return sessions;
+export const getAllSessions = async () => {
+  return await prisma.session.findMany({
+    orderBy: { id: "asc" }
+  });
 };
-export const startSession = (userId: number, stationId: number) => {
-  const user = getAllUsers().find(u => u.id === userId);
-  if (!user) throw new Error("User not found");
-
-  const station = getAllStations().find(s => s.id === stationId);
-  if (!station) throw new Error("Station not found");
-  if (!station.isActive) throw new Error("Station is not active");
-
-  const isBusy = sessions.some(
-    s => s.stationId === stationId && !s.endTime
-  );
-  if (isBusy) throw new Error("Station is already in use");
-
-  const session: Session = {
-    id: sessions.length + 1,
-    userId,
-    stationId,
-    startTime: new Date(),
-    endTime: null,
-    cost: 0
-  };
-
-  sessions.push(session);
+export const startSession = async (userId: number, stationId: number) => {
+  const session = await prisma.session.create({
+    data: {userId: userId, stationId: stationId, startTime: new Date(), endTime: null, cost: 0}
+  });
   return session;
 };
-export const endSession = (sessionId: number) => {
-  const session = sessions.find(s => s.id === sessionId);
-  if (!session) throw new Error("Session not found");
-  if (!session.startTime) {
-    throw new Error("Session not started");
-  }
-  if (session.endTime) {
-    throw new Error("Session already ended");
-  }
-  session.endTime = new Date();
+export const endSession = async (sessionId: number) => {
+  const session = await prisma.session.findUnique({
+    where: { id: sessionId }
+  });
 
-  const diffMs = session.endTime.getTime() - session.startTime.getTime();
+  if (!session) throw new Error("Session not found");
+  if (session.endTime) throw new Error("Session already ended");
+
+  const station = await prisma.station.findUnique({
+    where: { id: session.stationId }
+  });
+
+  if (!station) throw new Error("Station not found");
+
+  const endTime = new Date();
+
+  const diffMs = endTime.getTime() - session.startTime.getTime();
   const diffHours = diffMs / (1000 * 60 * 60);
 
-  const station = getAllStations().find(s => s.id === session.stationId);
-  if (!station) throw new Error("Station not found");
+  const cost = diffHours * station.price;
 
-  session.cost = diffHours * station.price;
-
+  return prisma.session.update({
+    where: { id: sessionId },
+    data: {
+      endTime,
+      cost
+    }
+  });
+};
+export const removeSession = async (sessionId: number) => {
+  const session = await prisma.session.delete({
+    where: {id: sessionId}
+  });
   return session;
 };
-export const removeSession = (sessionId: number) => {
-  sessions = sessions.filter(s => s.id !== sessionId);
-  return true;
+export const getSessionById = async (sessionId: number) => {
+  
+  const session = await prisma.session.findUnique({
+    where: {id: sessionId},
+    include: {
+      user: true,
+      station: true
+    }
+  });
+  return session;
+};
+export const getActiveSessions = async () => {
+  return await prisma.session.findMany({
+    where: {endTime: null},
+    orderBy: { startTime: "desc" }
+  });
+
 };
