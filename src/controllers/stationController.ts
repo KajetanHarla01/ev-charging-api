@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { createStationSchema, updateStationSchema, idParamSchema } from "../schemas/stationSchema.js";
 import { getAllStations, addStation, removeStation as removeStationService, updateStation as updateStationService, getStationById as getStationByIdService } from "../services/stationService.js";
 
 export const getStations = async (req: Request, res: Response) => {
@@ -7,49 +8,70 @@ export const getStations = async (req: Request, res: Response) => {
 };
 
 export const createStation = async (req: Request, res: Response) => {
-  const { name, price } = req.body;
-  if (!name || !price) {
-    return res.status(400).json({ error: "Name and price are required" });
-  }
   try {
-    const station = await addStation(name, price);
+
+    const parsed = createStationSchema.parse(req.body);
+    const station = await addStation(parsed.name, parsed.price);
     res.status(201).json(station);
+
   } catch (err: any) {
+
+    if (err.name === "ZodError") {
+      return res.status(400).json({ error: "Invalid data" });
+    }
     res.status(400).json({ error: err.message });
+
   }
 };
 
-export const removeStation = async (req: Request, res: Response) => {
-  const id = Number(req.params.id);
-
+export const deleteStation = async (req: Request, res: Response) => {
   try {
-    await removeStationService(id);
+
+    const parsed = idParamSchema.parse(req.params);
+    await removeStationService(parsed.id);
     res.status(204).send();
-  } catch (err) {
-    res.status(404).json({ error: "Station not found" });
+
+  } catch (err:any) {
+
+    if (err.name === "ZodError") {
+      return res.status(400).json({ error: "Invalid data" });
+    }
+    res.status(400).json({ error: err.message });
+
   }
 };
 
 export const updateStation = async (req: Request, res: Response) => {
-  const id = Number(req.params.id);
-  const data = req.body;
-
   try {
-    const updated = await updateStationService(id, data);
+
+    const parsed = updateStationSchema.parse(req.body);
+    const parsedId = idParamSchema.parse(req.params);
+    const updated = await updateStationService(parsedId.id, parsed);
     res.json(updated);
-  } catch (err) {
-    res.status(404).json({ error: "Station not found" });
+
+  } catch (err: any) {
+
+    if (err.name === "ZodError") {
+      return res.status(400).json({ error: "Invalid data" });
+    }
+    res.status(400).json({ error: err.message });
+
   }
 };
 
 export const getStationById = async (req: Request, res: Response) => {
-  const id = Number(req.params.id);
+  try {
 
-  const station = await getStationByIdService(id);
+    const parsedId = idParamSchema.parse(req.params);
+    const station = await getStationByIdService(parsedId.id);
+    res.json(station);
 
-  if (!station) {
-    return res.status(404).json({ error: "Station not found" });
-  }
+  } catch (err: any) {
 
-  res.json(station);
+    if (err.name === "ZodError") {
+      return res.status(400).json({ error: "Invalid data" });
+    }
+    res.status(400).json({ error: err.message });
+
+  } 
 };

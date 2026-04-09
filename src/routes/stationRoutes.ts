@@ -1,5 +1,5 @@
 import express from "express";
-import { getStations, createStation, removeStation, updateStation, getStationById } from "../controllers/stationController.js";
+import { getStations, createStation, deleteStation, updateStation, getStationById } from "../controllers/stationController.js";
 
 const router = express.Router();
 
@@ -7,6 +7,6 @@ router.get("/", getStations);
 router.get("/:id", getStationById);
 router.post("/", createStation);
 router.patch("/:id", updateStation);
-router.delete("/:id", removeStation);
+router.delete("/:id", deleteStation);
 
 export default router;

@@ -1,48 +1,55 @@
 import { prisma } from "../lib/prisma.js";
 
 export const addUser = async (name: string) => {
-  if (!name || name.length > 15 || name.length < 3){
-    throw new Error("Invalid user name");
-  }
   const user = await prisma.user.create({
     data: { name }
   });
   return user;
 };
+
 export const getAllUsers = async () => {
   return prisma.user.findMany({
     orderBy: { id: "asc" }
   });
 };
+
 export const updateUser = async (
   userId: number,
-  data: { name?: string }
+  data: { name?: string | undefined}
 ) => {
   if (!data || Object.keys(data).length === 0) {
     throw new Error("No data to update");
   }
+  const cleanData = Object.fromEntries(
+    Object.entries(data).filter(([_, value]) => value !== undefined)
+  );
   const user = await prisma.user.update({
     where: { id: userId },
-    data: data
+    data: cleanData
   });
   return user;
 };
-export const removeUser = async (id: number) => {
+
+export const removeUser = async (userId: number) => {
   const sessions = await prisma.session.findFirst({
-    where: { id }
+    where: {id: userId }
   });
 
   if (sessions) {
     throw new Error("Cannot delete user with sessions");
   }
   const user = await prisma.user.delete({
-    where: { id }
+    where: { id: userId }
   });
   return user;
 };
+
 export const getUserById = async (userId: number) => {
   const user = await prisma.user.findUnique({
-    where: {id: userId}
+    where: { id: userId }
   });
+  if (!user){
+    throw new Error("User not found");
+  }
   return user;
 };

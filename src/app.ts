@@ -1,3 +1,4 @@
+import "dotenv/config";
 import express from "express";
 import stationRoutes from "./routes/stationRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
