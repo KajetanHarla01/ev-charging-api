@@ -1,4 +1,5 @@
 import { prisma } from "../lib/prisma.js";
+import { NotFoundError, BadRequestError, ConflictError } from "../errors/errors.js";
 
 export const addUser = async (name: string) => {
   const user = await prisma.user.create({
@@ -18,7 +19,7 @@ export const updateUser = async (
   data: { name?: string | undefined}
 ) => {
   if (!data || Object.keys(data).length === 0) {
-    throw new Error("No data to update");
+    throw new BadRequestError("No data to update");
   }
   const cleanData = Object.fromEntries(
     Object.entries(data).filter(([_, value]) => value !== undefined)
@@ -36,7 +37,7 @@ export const removeUser = async (userId: number) => {
   });
 
   if (sessions) {
-    throw new Error("Cannot delete user with sessions");
+    throw new ConflictError("Cannot delete user with sessions");
   }
   const user = await prisma.user.delete({
     where: { id: userId }
@@ -49,7 +50,7 @@ export const getUserById = async (userId: number) => {
     where: { id: userId }
   });
   if (!user){
-    throw new Error("User not found");
+    throw new NotFoundError("User not found");
   }
   return user;
 };

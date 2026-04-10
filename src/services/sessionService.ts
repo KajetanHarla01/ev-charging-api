@@ -1,5 +1,6 @@
 
 import { prisma } from "../lib/prisma.js";
+import { NotFoundError, ConflictError } from "../errors/errors.js";
 
 export const getAllSessions = async () => {
   return await prisma.session.findMany({
@@ -14,9 +15,9 @@ export const startSession = async (userId: number, stationId: number) => {
   const user = await prisma.user.findUnique({
     where: { id: userId}
   });
-  if (!user) throw new Error("User not found");
-  if (!station) throw new Error("Station not found");
-  if (!station.isActive) throw new Error("Station is not active")
+  if (!user) throw new NotFoundError("User not found");
+  if (!station) throw new NotFoundError("Station not found");
+  if (!station.isActive) throw new ConflictError("Station is not active")
   const activeSession = await prisma.session.findFirst({
     where: {
       stationId,
@@ -24,7 +25,7 @@ export const startSession = async (userId: number, stationId: number) => {
     }
   });
   if (activeSession) {
-    throw new Error("Station already in use");
+    throw new ConflictError("Station already in use");
   }
   const session = await prisma.session.create({
     data: {userId: userId, stationId: stationId, startTime: new Date(), endTime: null, cost: 0}
@@ -36,12 +37,12 @@ export const endSession = async (sessionId: number) => {
   const session = await prisma.session.findUnique({
     where: { id: sessionId }
   });
-  if (!session) throw new Error("Session not found");
-  if (session.endTime) throw new Error("Session already ended");
+  if (!session) throw new ConflictError("Session not found");
+  if (session.endTime) throw new ConflictError("Session already ended");
   const station = await prisma.station.findUnique({
     where: { id: session.stationId }
   });
-  if (!station) throw new Error("Station not found");
+  if (!station) throw new NotFoundError("Station not found");
   const endTime = new Date();
   const diffMs = endTime.getTime() - session.startTime.getTime();
   const diffHours = diffMs / (1000 * 60 * 60);
@@ -71,7 +72,7 @@ export const getSessionById = async (sessionId: number) => {
     }
   });
   if (!session) {
-    throw new Error("Session not found");
+    throw new NotFoundError("Session not found");
   }
   return session;
 };

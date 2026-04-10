@@ -1,4 +1,5 @@
 import { prisma } from "../lib/prisma.js";
+import { NotFoundError, BadRequestError, ConflictError } from "../errors/errors.js";
 
 export const getAllStations = async () => {
   return prisma.station.findMany({
@@ -18,7 +19,7 @@ export const updateStation = async (
   data: { name?: string | undefined; price?: number | undefined; isActive?: boolean | undefined}
 ) => {
   if (!data || Object.keys(data).length === 0) {
-    throw new Error("No data to update");
+    throw new BadRequestError("No data to update");
   }
   const cleanData = Object.fromEntries(
     Object.entries(data).filter(([_, value]) => value !== undefined)
@@ -39,7 +40,7 @@ export const removeStation = async (stationId: number) => {
   });
 
   if (active) {
-    throw new Error("Cannot delete station with active session");
+    throw new ConflictError("Cannot delete station with active session");
   }
   const station = await prisma.station.delete({
     where: {id: stationId}
@@ -52,7 +53,7 @@ export const getStationById = async (stationId: number) => {
     where: {id: stationId}
   });
   if (!station) {
-    throw new Error("Station not found");
+    throw new NotFoundError("Station not found");
   }
   return station;
 };

@@ -1,8 +1,8 @@
-import "dotenv/config";
 import express from "express";
 import stationRoutes from "./routes/stationRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 import sessionRoutes from "./routes/sessionRoutes.js"
+import { errorHandler } from "./middleware/errorHandler.js";
 
 const app = express();
 
@@ -22,5 +22,7 @@ app.get("/", (req, res) => {
 app.listen(3000, () => {
   console.log("Server running on port 3000");
 });
+
+app.use(errorHandler);
 
 export default app;

@@ -7,54 +7,39 @@ export const getSessions = async (req: Request, res: Response) => {
   res.json(sessions);
 };
 
-export const deleteSession = async (req: Request, res: Response) => {
+export const deleteSession = async (req: Request, res: Response, next: any) => {
   try {
 
     const parsedId = idParamSchema.parse(req.params)
     await removeSession(parsedId.id);
     res.status(204).send();
 
-  } catch (err: any){
-
-    if (err.name === "ZodError") {
-      return res.status(400).json({ error: "Invalid data" });
-    }
-    res.status(400).json({ error: err.message });
-
+  } catch (err){
+    next(err);
   }
 };
 
-export const startSession = async (req: Request, res: Response) => {
+export const startSession = async (req: Request, res: Response, next: any) => {
   try {
 
     const parsed = startSessionSchema.parse(req.body);
     const session = await startSessionService(parsed.userId, parsed.stationId);
     res.status(201).json(session);  
 
-  } catch (err: any) {
-
-    if (err.name === "ZodError") {
-      return res.status(400).json({ error: "Invalid data" });
-    }
-    res.status(400).json({ error: err.message });
-
+  } catch (err) {
+    next(err);
   }
 };
 
-export const endSession = async (req: Request, res: Response) => {
+export const endSession = async (req: Request, res: Response, next: any) => {
   try {
 
     const parsedId = idParamSchema.parse(req.params);
     const session = await endSessionService(parsedId.id);
     res.json(session);
 
-  } catch (err: any){
-
-    if (err.name === "ZodError") {
-      return res.status(400).json({ error: "Invalid data" });
-    }
-    res.status(400).json({ error: err.message });
-
+  } catch (err){
+    next(err);
   }
 };
 
@@ -63,19 +48,14 @@ export const getActiveSessions = async (req: Request, res: Response) => {
   res.json(sessions);
 };
 
-export const getSessionById = async (req: Request, res: Response) => {
+export const getSessionById = async (req: Request, res: Response, next: any) => {
   try {
 
     const parsedId = idParamSchema.parse(req.params);
     const session = await getSessionByIdService(parsedId.id);
     res.json(session);
 
-  } catch (err: any) {
-
-    if (err.name === "ZodError") {
-      return res.status(400).json({ error: "Invalid data" });
-    }
-    res.status(400).json({ error: err.message });
-
+  } catch (err){
+    next(err);
   }
 };
