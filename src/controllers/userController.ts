@@ -11,7 +11,7 @@ export const createUser = async (req: Request, res: Response, next: any) => {
   try {
 
     const parsed = createUserSchema.parse(req.body);
-    const user = await addUser(parsed.name);
+    const user = await addUser(parsed.name, parsed.role);
     res.status(201).json(user);
 
   } catch (err){

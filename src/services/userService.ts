@@ -1,9 +1,10 @@
 import { prisma } from "../lib/prisma.js";
 import { NotFoundError, BadRequestError, ConflictError } from "../errors/errors.js";
+import type { Role } from "../schemas/userSchema.js";
 
-export const addUser = async (name: string) => {
+export const addUser = async (name: string, role: Role) => {
   const user = await prisma.user.create({
-    data: { name }
+    data: { name, role }
   });
   return user;
 };
@@ -16,7 +17,7 @@ export const getAllUsers = async () => {
 
 export const updateUser = async (
   userId: number,
-  data: { name?: string | undefined}
+  data: { name?: string | undefined, role?: Role | undefined}
 ) => {
   if (!data || Object.keys(data).length === 0) {
     throw new BadRequestError("No data to update");
@@ -33,7 +34,7 @@ export const updateUser = async (
 
 export const removeUser = async (userId: number) => {
   const sessions = await prisma.session.findFirst({
-    where: {id: userId }
+    where: {userId: userId }
   });
 
   if (sessions) {
